@@ -152,6 +152,7 @@ class ApplicantSerializer(serializers.ModelSerializer):
     applied_user = serializers.SerializerMethodField()
     job = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
+    candidate_profile = serializers.SerializerMethodField()
 
     class Meta:
         model = Applicant
@@ -159,6 +160,7 @@ class ApplicantSerializer(serializers.ModelSerializer):
             "id",
             "job_id",
             "applied_user",
+            "candidate_profile",
             "job",
             "status",
             "created_at",
@@ -173,6 +175,38 @@ class ApplicantSerializer(serializers.ModelSerializer):
 
     def get_applied_user(self, obj):
         return UserSerializer(obj.user).data
+
+    def get_candidate_profile(self, obj):
+        try:
+            profile = obj.user.profile
+        except Exception:
+            return None
+        return {
+            "slug": profile.slug,
+            "headline": profile.headline,
+            "summary": profile.summary,
+            "current_location": profile.current_location,
+            "years_of_experience": profile.years_of_experience,
+            "open_to_work": profile.open_to_work,
+            "skills": [tag.name for tag in profile.tags.all()],
+            "experiences": [
+                {"title": exp.title, "company_name": exp.company_name, "is_current": exp.is_current}
+                for exp in profile.experiences.all()[:3]
+            ],
+            "education": [
+                {"institution": edu.institution, "degree": edu.degree, "field_of_study": edu.field_of_study}
+                for edu in profile.education_entries.all()[:3]
+            ],
+            "languages": [
+                {
+                    "name": lang.name,
+                    "proficiency": lang.proficiency,
+                    "proficiency_display": lang.get_proficiency_display(),
+                }
+                for lang in profile.languages.all()
+            ],
+            "primary_resume_id": profile.primary_resume_id,
+        }
 
 
 class AppliedJobSerializer(serializers.ModelSerializer):

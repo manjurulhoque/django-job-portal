@@ -57,10 +57,17 @@
                             <p class="employer-comment">{{ applicant.comment }}</p>
                         {% endif %}
 
-                        <div class="employer-empty employer-note-box">
-                            <h3>Resume file not attached</h3>
-                            <p class="mb-0">This application does not include an uploaded CV. Contact the candidate by email if you need more details.</p>
-                        </div>
+                        {% if applicant.user.profile.primary_resume %}
+                            <div class="employer-note-box">
+                                <h3>Resume</h3>
+                                <p class="mb-0"><a href="{% url 'resume_cv:builder' applicant.user.profile.primary_resume.code %}">{{ applicant.user.profile.primary_resume.name }}</a></p>
+                            </div>
+                        {% else %}
+                            <div class="employer-empty employer-note-box">
+                                <h3>Resume file not attached</h3>
+                                <p class="mb-0">This application does not include an uploaded CV. Contact the candidate by email if you need more details.</p>
+                            </div>
+                        {% endif %}
                     </div>
 
                     <aside class="employer-detail-aside">
@@ -77,6 +84,23 @@
                             <p class="employer-info-row">
                                 <strong>Gender</strong>
                                 {{ applicant.user.get_gender_display|default:applicant.user.gender }}
+                            </p>
+                        {% endif %}
+                        {% if applicant.user.profile %}
+                            {% if applicant.user.profile.headline %}
+                                <p class="employer-info-row"><strong>Headline</strong> {{ applicant.user.profile.headline }}</p>
+                            {% endif %}
+                            {% if applicant.user.profile.current_location %}
+                                <p class="employer-info-row"><strong>Location</strong> {{ applicant.user.profile.current_location }}</p>
+                            {% endif %}
+                            {% if applicant.user.profile.summary %}
+                                <p class="employer-info-row"><strong>Summary</strong> {{ applicant.user.profile.summary|truncatewords:30 }}</p>
+                            {% endif %}
+                            {% if applicant.user.profile.experiences.all %}
+                                <p class="employer-info-row"><strong>Latest role</strong> {{ applicant.user.profile.experiences.first.title }} · {{ applicant.user.profile.experiences.first.company_name }}</p>
+                            {% endif %}
+                            <p class="employer-info-row">
+                                <a href="{% url 'accounts:candidate-detail' applicant.user.profile.slug %}">View full profile</a>
                             </p>
                         {% endif %}
 

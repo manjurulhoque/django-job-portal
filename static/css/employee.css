@@ -390,3 +390,48 @@
         transition: none;
     }
 }
+
+/* Candidate profile */
+.employee-page .employee-section-title {
+    font-family: Montserrat, sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--em-ink);
+    margin: 0 0 1rem;
+}
+.employee-page .employee-help { color: var(--em-muted); }
+.employee-page .employee-profile-completion { margin-bottom: 1rem; }
+.employee-page .employee-profile-completion-head {
+    display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: var(--em-ink);
+}
+.employee-page .employee-profile-actions {
+    display: flex; align-items: center; gap: 0.75rem; margin-top: 0.9rem;
+}
+.employee-page .employee-profile-visibility { color: var(--em-muted); font-size: 0.875rem; }
+.employee-page .employee-profile-section { margin-top: 1rem; }
+.employee-page .employee-profile-section-head {
+    display: flex; justify-content: space-between; align-items: start; gap: 1rem;
+}
+.employee-page .employee-entry-list { list-style: none; margin: 0; padding: 0; }
+.employee-page .employee-entry-list li {
+    display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--em-line);
+}
+.employee-page .employee-entry-actions { display: flex; gap: 0.75rem; white-space: nowrap; }
+.employee-page .employee-entry { padding: 0.75rem 0; border-top: 1px solid var(--em-line); }
+.employee-page .employee-entry:first-of-type { border-top: 0; }
+.employee-page .employee-entry h3 { font-size: 1rem; margin: 0 0 0.25rem; color: var(--em-ink); }
+.employee-page .employee-candidate-head { display: flex; gap: 1.25rem; align-items: start; margin-bottom: 1rem; }
+.employee-page .employee-candidate-head h1 { margin: 0 0 0.25rem; font-size: 1.5rem; color: var(--em-ink); }
+.employee-page .employee-candidate-photo {
+    width: 96px; height: 96px; border-radius: 6px; object-fit: cover; border: 1px solid var(--em-line);
+}
+.employee-page .employee-candidate-headline { color: var(--em-accent-ink); font-weight: 600; margin: 0 0 0.35rem; }
+.employee-page .employee-detail-list { margin: 0 0 1rem; }
+.employee-page .employee-detail-list div { display: grid; grid-template-columns: 160px 1fr; gap: 1rem; padding: 0.4rem 0; }
+.employee-page .employee-detail-list dt { color: var(--em-muted); font-weight: 600; }
+.employee-page .employee-detail-list dd { margin: 0; color: var(--em-ink); overflow-wrap: anywhere; }
+.employee-page .employee-field ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+@media (max-width: 767.98px) {
+    .employee-page .employee-detail-list div { grid-template-columns: 1fr; gap: 0.15rem; }
+    .employee-page .employee-candidate-head { flex-direction: column; }
+}

@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import CandidateLanguage, CandidateProfile, Education, User, WorkExperience
 from categories.models import Category
 from jobsapp.models import (
     Company,
@@ -38,6 +38,7 @@ class Command(BaseCommand):
         categories = self._seed_categories(options["categories"])
         tags = self._seed_tags(options["tags"])
         users = self._seed_users(options["users"])
+        self._seed_candidate_profiles(users["employees"], tags, categories)
         companies = self._seed_companies(users["employers"])
         jobs_created = self._seed_jobs(options["jobs"], users["employers"], companies, tags, categories)
 
@@ -231,6 +232,56 @@ class Command(BaseCommand):
             created.append(user)
         return created
 
+    def _seed_candidate_profiles(self, employees, tags, categories):
+        headlines = [
+            "Software Engineer",
+            "Backend Developer (Django)",
+            "Frontend Developer (React)",
+            "Data Analyst",
+            "DevOps Engineer",
+            "Product Designer",
+        ]
+        locations = ["Dhaka, Bangladesh", "Chattogram, Bangladesh", "Sylhet, Bangladesh", "Remote"]
+        for employee in employees:
+            profile, _ = CandidateProfile.objects.get_or_create(user=employee)
+            if profile.headline:
+                continue
+            profile.headline = random.choice(headlines)
+            profile.summary = "Passionate engineer with experience building reliable, user-focused products."
+            profile.current_location = random.choice(locations)
+            profile.years_of_experience = random.randint(0, 8)
+            profile.open_to_work = random.choice([True, True, False])
+            profile.open_to_remote = random.choice([True, False])
+            profile.is_public = random.choice([True, True, False])
+            profile.preferred_category = random.choice(categories) if categories else None
+            profile.linkedin_url = f"https://www.linkedin.com/in/{employee.email.split('@')[0]}"
+            profile.save()
+            if tags:
+                profile.tags.set(random.sample(tags, k=random.randint(3, min(6, len(tags)))))
+            if not profile.experiences.exists():
+                start_year = timezone.now().year - random.randint(1, 5)
+                WorkExperience.objects.create(
+                    profile=profile,
+                    title=profile.headline,
+                    company_name="Tech Company",
+                    location=profile.current_location,
+                    start_date=timezone.now().date().replace(year=start_year, month=1, day=1),
+                    is_current=True,
+                    description="Building and maintaining production features with a cross-functional team.",
+                )
+            if not profile.education_entries.exists():
+                Education.objects.create(
+                    profile=profile,
+                    institution="University of Dhaka",
+                    degree="Bachelor's",
+                    field_of_study="Computer Science",
+                    start_date=timezone.now().date().replace(year=start_year - 4, month=1, day=1),
+                    end_date=timezone.now().date().replace(year=start_year, month=12, day=1),
+                )
+            if not profile.languages.exists():
+                CandidateLanguage.objects.create(profile=profile, name="English", proficiency="professional")
+                CandidateLanguage.objects.create(profile=profile, name="Bengali", proficiency="native")
+
     def _seed_companies(self, employers):
         company_names = [
             "Pathao Technologies",
@@ -365,9 +416,7 @@ class Command(BaseCommand):
                 responsibilities=(
                     "Build high-quality features, collaborate with team members, and improve system reliability."
                 ),
-                requirements=(
-                    "Strong communication, practical problem-solving, and relevant professional experience."
-                ),
+                requirements=("Strong communication, practical problem-solving, and relevant professional experience."),
                 location=random.choice(location_pool),
                 type=random.choice(JobType.values),
                 workplace_type=random.choice(WorkplaceType.values),

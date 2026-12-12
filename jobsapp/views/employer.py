@@ -46,7 +46,12 @@ class ApplicantPerJobView(ListView):
         return super().dispatch(self.request, *args, **kwargs)
 
     def get_queryset(self):
-        return Applicant.objects.filter(job_id=self.kwargs["job_id"]).order_by("id")
+        return (
+            Applicant.objects.select_related("user__profile", "job__company")
+            .prefetch_related("user__profile__tags")
+            .filter(job_id=self.kwargs["job_id"])
+            .order_by("id")
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -140,7 +145,12 @@ class ApplicantsListView(ListView):
     def get_queryset(self):
         # jobs = Job.objects.filter(user_id=self.request.user.id)
         # return self.model.objects.filter(job__user_id=self.request.user.id)
-        self.queryset = self.model.objects.filter(job__user_id=self.request.user.id).order_by("id")
+        self.queryset = (
+            self.model.objects.select_related("user__profile", "job__company")
+            .prefetch_related("user__profile__tags")
+            .filter(job__user_id=self.request.user.id)
+            .order_by("id")
+        )
         if "status" in self.request.GET and len(self.request.GET.get("status")) > 0:
             self.queryset = self.queryset.filter(status=int(self.request.GET.get("status")))
         return self.queryset
@@ -171,7 +181,13 @@ class AppliedApplicantView(DetailView):
         return super().dispatch(self.request, *args, **kwargs)
 
     def get_queryset(self):
-        return Applicant.objects.select_related("job__company", "user").filter(job_id=self.kwargs["job_id"])
+        return (
+            Applicant.objects.select_related(
+                "job__company", "user__profile", "user__profile__preferred_category", "user__profile__primary_resume"
+            )
+            .prefetch_related("user__profile__tags", "user__profile__experiences", "user__profile__education_entries")
+            .filter(job_id=self.kwargs["job_id"], job__user_id=self.request.user.id)
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

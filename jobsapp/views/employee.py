@@ -34,6 +34,8 @@ class EmployeeMyJobsListView(ListView):
 
 
 class EditProfileView(UpdateView):
+    """Backward-compatible alias; canonical implementation lives in accounts.views."""
+
     model = User
     form_class = EmployeeProfileUpdateForm
     context_object_name = "employee"
@@ -43,21 +45,23 @@ class EditProfileView(UpdateView):
     @method_decorator(login_required(login_url=reverse_lazy("accounts:login")))
     @method_decorator(user_is_employee)
     def dispatch(self, request, *args, **kwargs):
-        return super().dispatch(self.request, *args, **kwargs)
+        from accounts.views import CandidateProfileUpdateView
+
+        self.__class__ = CandidateProfileUpdateView
+        return CandidateProfileUpdateView.dispatch(self, request, *args, **kwargs)
 
     def get(self, request, *args, **kwargs):
-        try:
-            self.object = self.get_object()
-        except Http404:
-            raise Http404("User doesn't exists")
-        # context = self.get_context_data(object=self.object)
-        return self.render_to_response(self.get_context_data())
+        from accounts.views import CandidateProfileUpdateView
+
+        return CandidateProfileUpdateView.get(self, request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        from accounts.views import CandidateProfileUpdateView
+
+        return CandidateProfileUpdateView.post(self, request, *args, **kwargs)
 
     def get_object(self, queryset=None):
-        obj = self.request.user
-        if obj is None:
-            raise Http404("Job doesn't exists")
-        return obj
+        return self.request.user
 
 
 @method_decorator(login_required(login_url=reverse_lazy("accounts:login")), name="dispatch")

@@ -31,6 +31,7 @@
                                        class="form-control"
                                        name="{{ field.name }}"
                                        id="id_{{ field.name }}"
+                                       {% if field.name == 'email' %}value="{{ field.value|default_if_none:'' }}" autocomplete="email"{% elif field.name == 'password' %}autocomplete="current-password"{% endif %}
                                        placeholder="{{ field.field.widget.attrs.placeholder }}">
                                 {% for error in field.errors %}
                                     <span class="auth-field-error">{{ error|escape }}</span>
