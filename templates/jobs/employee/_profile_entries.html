@@ -1,0 +1,21 @@
+<div class="employee-panel employee-profile-section">
+    <div class="employee-profile-section-head">
+        <h2 class="employee-section-title">{{ title }}</h2>
+        <a class="employee-btn employee-btn--secondary employee-btn--sm" href="{% url add_url_name %}">Add</a>
+    </div>
+    {% if entries %}
+        <ul class="employee-entry-list">
+            {% for entry in entries %}
+                <li>
+                    <span>{{ entry }}</span>
+                    <span class="employee-entry-actions">
+                        <a href="{% url update_url_name entry.pk %}">Edit</a>
+                        <a href="{% url delete_url_name entry.pk %}">Delete</a>
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="employee-item-meta">None added yet.</p>
+    {% endif %}
+</div>

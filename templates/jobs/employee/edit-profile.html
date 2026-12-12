@@ -1,70 +1,67 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}
-    Edit Profile
-{% endblock %}
-
+{% block title %}Edit Profile{% endblock %}
 {% block styles %}
     <link rel="stylesheet" href="{% static 'css/employee.css' %}"/>
 {% endblock %}
-
 {% block content %}
     <section class="employee-page">
         <div class="container">
-            <div class="employee-shell employee-shell--narrow">
+            <div class="employee-shell">
                 <header class="employee-intro">
                     <h1>Edit profile</h1>
                     <p>Keep your details up to date for employers reviewing your applications.</p>
                 </header>
 
-                <div class="employee-panel">
-                    {% if form.errors %}
-                        {% for field in form %}
-                            {% for error in field.errors %}
-                                <div class="employee-alert" role="alert">{{ field.label }}: {{ error|escape }}</div>
-                            {% endfor %}
-                        {% endfor %}
-                        {% for error in form.non_field_errors %}
-                            <div class="employee-alert" role="alert">{{ error|escape }}</div>
-                        {% endfor %}
-                    {% endif %}
-
-                    <form action="" method="post">
-                        {% csrf_token %}
-                        {% for field in form %}
-                            {% if field.name == 'gender' %}
-                                <div class="employee-field">
-                                    <label>Gender</label>
-                                    <div class="employee-radio-group">
-                                        <label class="employee-radio" for="gender-male">
-                                            <input type="radio" name="gender" id="gender-male" value="male"
-                                                   {% if field.value == 'male' %}checked{% endif %}>
-                                            Male
-                                        </label>
-                                        <label class="employee-radio" for="gender-female">
-                                            <input type="radio" name="gender" id="gender-female" value="female"
-                                                   {% if field.value == 'female' %}checked{% endif %}>
-                                            Female
-                                        </label>
-                                    </div>
-                                </div>
-                            {% else %}
-                                <div class="employee-field">
-                                    <label for="id_{{ field.name }}">{{ field.label }}</label>
-                                    <input type="{{ field.field.widget.input_type }}"
-                                           class="form-control"
-                                           name="{{ field.name }}"
-                                           id="id_{{ field.name }}"
-                                           value="{{ field.value|default_if_none:'' }}"
-                                           placeholder="{{ field.field.widget.attrs.placeholder }}">
-                                </div>
-                            {% endif %}
-                        {% endfor %}
-                        <button type="submit" class="employee-btn employee-btn--primary employee-submit">
-                            Save changes
-                        </button>
-                    </form>
+                <div class="employee-panel employee-profile-completion">
+                    <div class="employee-profile-completion-head">
+                        <strong>Profile completeness</strong><span>{{ completion_percentage }}%</span>
+                    </div>
+                    <div class="progress" role="progressbar" aria-valuenow="{{ completion_percentage }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: {{ completion_percentage }}%"></div>
+                    </div>
+                    <div class="employee-profile-actions">
+                        <a class="employee-btn employee-btn--secondary employee-btn--sm" href="{% url 'accounts:candidate-detail' candidate_profile.slug %}">Preview profile</a>
+                        <span class="employee-profile-visibility">{% if candidate_profile.is_public %}Public{% else %}Private{% endif %}</span>
+                    </div>
                 </div>
+
+                <form action="" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="employee-panel">
+                        <h2 class="employee-section-title">Basic information</h2>
+                        {% if user_form.errors or profile_form.errors %}
+                            {% for error in user_form.non_field_errors %}<div class="employee-alert" role="alert">{{ error|escape }}</div>{% endfor %}
+                            {% for error in profile_form.non_field_errors %}<div class="employee-alert" role="alert">{{ error|escape }}</div>{% endfor %}
+                        {% endif %}
+                        {% for field in user_form %}
+                            <div class="employee-field">
+                                <label for="id_{{ field.name }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% for error in field.errors %}<div class="employee-alert" role="alert">{{ error|escape }}</div>{% endfor %}
+                            </div>
+                        {% endfor %}
+                        {% for field in profile_form %}
+                            <div class="employee-field">
+                                {% if field.field.widget.input_type == 'checkbox' and field.name != 'tags' %}
+                                    <label class="employee-radio" for="id_{{ field.name }}">{{ field }} {{ field.label }}</label>
+                                {% else %}
+                                    <label for="id_{{ field.name }}">{{ field.label }}</label>
+                                    {{ field }}
+                                {% endif %}
+                                {% if field.help_text %}<small class="employee-help">{{ field.help_text }}</small>{% endif %}
+                                {% for error in field.errors %}<div class="employee-alert" role="alert">{{ error|escape }}</div>{% endfor %}
+                            </div>
+                        {% endfor %}
+                        <button type="submit" class="employee-btn employee-btn--primary employee-submit">Save changes</button>
+                    </div>
+                </form>
+
+                {% include "jobs/employee/_profile_entries.html" with title="Work experience" entries=experiences add_url_name="accounts:work-experience-create" update_url_name="accounts:work-experience-update" delete_url_name="accounts:work-experience-delete" %}
+                {% include "jobs/employee/_profile_entries.html" with title="Education" entries=education_entries add_url_name="accounts:education-create" update_url_name="accounts:education-update" delete_url_name="accounts:education-delete" %}
+                {% include "jobs/employee/_profile_entries.html" with title="Projects" entries=projects add_url_name="accounts:project-create" update_url_name="accounts:project-update" delete_url_name="accounts:project-delete" %}
+                {% include "jobs/employee/_profile_entries.html" with title="Certifications" entries=certifications add_url_name="accounts:certification-create" update_url_name="accounts:certification-update" delete_url_name="accounts:certification-delete" %}
+                {% include "jobs/employee/_profile_entries.html" with title="Languages" entries=languages add_url_name="accounts:language-create" update_url_name="accounts:language-update" delete_url_name="accounts:language-delete" %}
             </div>
         </div>
     </section>

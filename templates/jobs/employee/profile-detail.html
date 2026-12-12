@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ candidate_profile.user.get_full_name|default:candidate_profile.user.email }}{% endblock %}
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/employee.css' %}"/>
+{% endblock %}
+{% block content %}
+    <section class="employee-page">
+        <div class="container">
+            <div class="employee-shell">
+                <div class="employee-panel employee-candidate-head">
+                    {% if candidate_profile.profile_photo %}
+                        <img class="employee-candidate-photo" src="{{ candidate_profile.profile_photo.url }}" alt="">
+                    {% else %}
+                        <div class="employee-item-logo-fallback" aria-hidden="true"><i class="fa fa-user"></i></div>
+                    {% endif %}
+                    <div>
+                        <h1>{{ candidate_profile.user.get_full_name|default:candidate_profile.user.email }}</h1>
+                        {% if candidate_profile.headline %}<p class="employee-candidate-headline">{{ candidate_profile.headline }}</p>{% endif %}
+                        <p class="employee-item-meta">
+                            {% if candidate_profile.current_location %}{{ candidate_profile.current_location }}{% endif %}
+                            {% if candidate_profile.years_of_experience is not None %} · {{ candidate_profile.years_of_experience }} years experience{% endif %}
+                            {% if candidate_profile.open_to_work %} · <span class="employee-badge employee-badge--accent">Open to work</span>{% endif %}
+                        </p>
+                        {% if is_owner %}
+                            <a class="employee-btn employee-btn--secondary employee-btn--sm" href="{% url 'accounts:employee-profile-update' %}">Edit profile</a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if candidate_profile.summary %}
+                    <div class="employee-panel"><h2 class="employee-section-title">About</h2><p>{{ candidate_profile.summary|linebreaksbr }}</p></div>
+                {% endif %}
+
+                {% if candidate_profile.tags.all %}
+                    <div class="employee-panel">
+                        <h2 class="employee-section-title">Skills</h2>
+                        <div class="employer-skill-list">{% for tag in candidate_profile.tags.all %}<span class="employer-skill">{{ tag.name }}</span>{% endfor %}</div>
+                    </div>
+                {% endif %}
+
+                {% if candidate_profile.experiences.all %}
+                    <div class="employee-panel"><h2 class="employee-section-title">Experience</h2>
+                        {% for entry in candidate_profile.experiences.all %}
+                            <article class="employee-entry"><h3>{{ entry.title }} · {{ entry.company_name }}</h3>
+                                <p class="employee-item-meta">{{ entry.start_date|date:"M Y" }} – {% if entry.is_current %}Present{% else %}{{ entry.end_date|date:"M Y" }}{% endif %}{% if entry.location %} · {{ entry.location }}{% endif %}</p>
+                                {% if entry.description %}<p>{{ entry.description|linebreaksbr }}</p>{% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if candidate_profile.education_entries.all %}
+                    <div class="employee-panel"><h2 class="employee-section-title">Education</h2>
+                        {% for entry in candidate_profile.education_entries.all %}
+                            <article class="employee-entry"><h3>{{ entry.institution }}</h3>
+                                <p class="employee-item-meta">{{ entry.degree }}{% if entry.field_of_study %} · {{ entry.field_of_study }}{% endif %}</p>
+                                {% if entry.description %}<p>{{ entry.description|linebreaksbr }}</p>{% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if candidate_profile.projects.all %}
+                    <div class="employee-panel"><h2 class="employee-section-title">Projects</h2>
+                        {% for entry in candidate_profile.projects.all %}
+                            <article class="employee-entry"><h3>{% if entry.url %}<a href="{{ entry.url }}">{{ entry.title }}</a>{% else %}{{ entry.title }}{% endif %}</h3>
+                                {% if entry.description %}<p>{{ entry.description|linebreaksbr }}</p>{% endif %}
+                                {% if entry.technologies %}<p class="employee-item-meta">{{ entry.technologies }}</p>{% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if candidate_profile.certifications.all %}
+                    <div class="employee-panel"><h2 class="employee-section-title">Certifications</h2>
+                        <ul class="employee-entry-list">{% for entry in candidate_profile.certifications.all %}<li>{{ entry.name }}{% if entry.issuer %} · {{ entry.issuer }}{% endif %}</li>{% endfor %}</ul>
+                    </div>
+                {% endif %}
+
+                {% if candidate_profile.languages.all %}
+                    <div class="employee-panel"><h2 class="employee-section-title">Languages</h2>
+                        <ul class="employee-entry-list">{% for entry in candidate_profile.languages.all %}<li>{{ entry.name }} <span class="employee-badge employee-badge--neutral">{{ entry.get_proficiency_display }}</span></li>{% endfor %}</ul>
+                    </div>
+                {% endif %}
+
+                <div class="employee-panel">
+                    <h2 class="employee-section-title">Links & preferences</h2>
+                    <dl class="employee-detail-list">
+                        {% if candidate_profile.website_url %}<div><dt>Website</dt><dd><a href="{{ candidate_profile.website_url }}">{{ candidate_profile.website_url }}</a></dd></div>{% endif %}
+                        {% if candidate_profile.linkedin_url %}<div><dt>LinkedIn</dt><dd><a href="{{ candidate_profile.linkedin_url }}">{{ candidate_profile.linkedin_url }}</a></dd></div>{% endif %}
+                        {% if candidate_profile.github_url %}<div><dt>GitHub</dt><dd><a href="{{ candidate_profile.github_url }}">{{ candidate_profile.github_url }}</a></dd></div>{% endif %}
+                        {% if candidate_profile.portfolio_url %}<div><dt>Portfolio</dt><dd><a href="{{ candidate_profile.portfolio_url }}">{{ candidate_profile.portfolio_url }}</a></dd></div>{% endif %}
+                        {% if candidate_profile.preferred_job_type %}<div><dt>Looking for</dt><dd>{{ candidate_profile.get_preferred_job_type_display }}</dd></div>{% endif %}
+                        {% if candidate_profile.preferred_category %}<div><dt>Category</dt><dd>{{ candidate_profile.preferred_category.name }}</dd></div>{% endif %}
+                        {% if candidate_profile.open_to_remote %}<div><dt>Remote</dt><dd>Open to remote work</dd></div>{% endif %}
+                        {% if candidate_profile.expected_salary_min %}<div><dt>Expected salary</dt><dd>{{ candidate_profile.salary_currency }} {{ candidate_profile.expected_salary_min }}{% if candidate_profile.expected_salary_max %} – {{ candidate_profile.expected_salary_max }}{% endif %} / {{ candidate_profile.get_salary_period_display|lower }}</dd></div>{% endif %}
+                        {% if show_resume and candidate_profile.primary_resume %}<div><dt>Resume</dt><dd><a href="{% url 'resume_cv:builder' candidate_profile.primary_resume.code %}">{{ candidate_profile.primary_resume.name }}</a></dd></div>{% endif %}
+                    </dl>
+                    {% if show_contact %}
+                        <h3 class="employee-section-title">Contact</h3>
+                        <dl class="employee-detail-list">
+                            <div><dt>Email</dt><dd><a href="mailto:{{ candidate_profile.user.email }}">{{ candidate_profile.user.email }}</a></dd></div>
+                            {% if candidate_profile.phone %}<div><dt>Phone</dt><dd>{{ candidate_profile.phone }}</dd></div>{% endif %}
+                        </dl>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

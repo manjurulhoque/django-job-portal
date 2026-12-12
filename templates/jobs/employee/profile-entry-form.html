@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} {{ entry_label }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/employee.css' %}"/>{% endblock %}
+{% block content %}
+<section class="employee-page"><div class="container"><div class="employee-shell employee-shell--narrow">
+<header class="employee-intro"><h1>{% if object %}Edit{% else %}Add{% endif %} {{ entry_label|lower }}</h1></header>
+<div class="employee-panel">
+{% for error in form.non_field_errors %}<div class="employee-alert" role="alert">{{ error|escape }}</div>{% endfor %}
+<form method="post">{% csrf_token %}
+{% for field in form %}
+<div class="employee-field">
+{% if field.field.widget.input_type == 'checkbox' %}
+<label class="employee-radio" for="id_{{ field.name }}">{{ field }} {{ field.label }}</label>
+{% else %}
+<label for="id_{{ field.name }}">{{ field.label }}</label>{{ field }}
+{% endif %}
+{% if field.help_text %}<small class="employee-help">{{ field.help_text }}</small>{% endif %}
+{% for error in field.errors %}<div class="employee-alert" role="alert">{{ error|escape }}</div>{% endfor %}
+</div>
+{% endfor %}
+<button type="submit" class="employee-btn employee-btn--primary employee-submit">Save</button>
+<a class="employee-btn employee-btn--secondary" href="{% url 'accounts:employee-profile-update' %}">Cancel</a>
+</form></div></div></div></section>
+{% endblock %}

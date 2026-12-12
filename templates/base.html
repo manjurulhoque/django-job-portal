@@ -135,6 +135,9 @@
                                     >
                                         Edit Profile
                                     </a>
+                                    {% if request.user.profile and request.user.profile.slug %}
+                                    <a href="{% url 'accounts:candidate-detail' request.user.profile.slug %}" class="dropdown-item">View my profile</a>
+                                    {% endif %}
                                     <a href="{% url 'resume_cv:resumes' %}" class="dropdown-item">My resumes</a>
                                     <a href="{% url 'accounts:logout' %}" class="dropdown-item">Logout</a>
                                 </div>

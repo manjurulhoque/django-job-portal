@@ -9,10 +9,16 @@ from social_core.backends.oauth import BaseOAuth2
 from social_core.exceptions import AuthForbidden, AuthTokenError, MissingBackend
 from social_django.utils import load_backend, load_strategy
 
+from accounts.models import CandidateProfile
 from jobsapp.api.permissions import IsEmployee
 
 from .custom_claims import MyTokenObtainPairSerializer
-from .serializers import SocialSerializer, UserCreateSerializer, UserSerializer
+from .serializers import (
+    CandidateProfileCombinedWriteSerializer,
+    SocialSerializer,
+    UserCreateSerializer,
+    UserSerializer,
+)
 
 User = get_user_model()
 
@@ -29,11 +35,12 @@ def registration(request):
 
 
 class EditEmployeeProfileAPIView(RetrieveUpdateAPIView):
-    serializer_class = UserSerializer
-    http_method_names = ["get", "put"]
+    serializer_class = CandidateProfileCombinedWriteSerializer
+    http_method_names = ["get", "put", "patch"]
     permission_classes = [IsAuthenticated, IsEmployee]
 
     def get_object(self):
+        CandidateProfile.objects.get_or_create(user=self.request.user)
         return self.request.user
 
 
