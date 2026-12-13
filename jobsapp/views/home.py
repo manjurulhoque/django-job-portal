@@ -1,6 +1,11 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpResponseRedirect, JsonResponse, HttpResponseNotAllowed
+from django.http import (
+    Http404,
+    HttpResponseNotAllowed,
+    HttpResponseRedirect,
+    JsonResponse,
+)
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -8,9 +13,21 @@ from django.views.generic import CreateView, DetailView, ListView, TemplateView
 
 from accounts.models import User
 from categories.models import Category
+from tags.models import Tag
+
 from ..decorators import user_is_employee
 from ..forms import ApplyJobForm
-from ..models import Applicant, Company, Favorite, Job
+from ..models import (
+    Applicant,
+    Company,
+    ExperienceLevel,
+    Favorite,
+    Job,
+    JobType,
+    SalaryPeriod,
+    WorkplaceType,
+)
+from ..search import count_active_filters, filter_jobs
 
 
 class HomeView(ListView):
@@ -23,9 +40,9 @@ class HomeView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["trendings"] = self.model.objects.unfilled(
-            created_at__month=timezone.now().month
-        ).select_related("company", "category")[:3]
+        context["trendings"] = self.model.objects.unfilled(created_at__month=timezone.now().month).select_related(
+            "company", "category"
+        )[:3]
         context["live_jobs_count"] = self.model.objects.unfilled().count()
         context["companies_count"] = Company.objects.count()
         context["candidates_count"] = User.objects.filter(role="employee").count()
@@ -37,27 +54,50 @@ class AboutUsView(TemplateView):
     template_name = "about_us.html"
 
 
+def _advanced_search_context(request):
+    params = request.GET
+    return {
+        "categories": Category.objects.all().order_by("name"),
+        "job_types": JobType.choices,
+        "workplace_types": WorkplaceType.choices,
+        "experience_levels": ExperienceLevel.choices,
+        "salary_periods": SalaryPeriod.choices,
+        "salary_currencies": ["BDT", "USD", "EUR", "GBP", "INR"],
+        "available_tags": Tag.objects.all().order_by("name"),
+        "selected_types": params.getlist("type"),
+        "selected_workplace_types": params.getlist("workplace_type"),
+        "selected_experience_levels": params.getlist("experience_level"),
+        "selected_tags": params.getlist("tags"),
+        "active_filter_count": count_active_filters(params),
+        "posted_options": [
+            ("1", "Last 24 hours"),
+            ("7", "Last 7 days"),
+            ("14", "Last 14 days"),
+            ("30", "Last 30 days"),
+        ],
+        "closing_options": [("7", "7 days"), ("14", "14 days"), ("30", "30 days")],
+        "ordering_options": [
+            ("oldest", "Oldest first"),
+            ("deadline", "Closing soonest"),
+            ("salary_high", "Salary: high to low"),
+            ("salary_low", "Salary: low to high"),
+        ],
+    }
+
+
 class SearchView(ListView):
     model = Job
     template_name = "jobs/search.html"
     context_object_name = "jobs"
+    paginate_by = 10
 
     def get_queryset(self):
         qs = self.model.objects.unfilled().select_related("company", "category").prefetch_related("tags")
-        location = self.request.GET.get("location", "")
-        position = self.request.GET.get("position", "")
-        category = self.request.GET.get("category", "")
-        if location:
-            qs = qs.filter(location__icontains=location)
-        if position:
-            qs = qs.filter(title__icontains=position)
-        if category:
-            qs = qs.filter(category_id=category)
-        return qs
+        return filter_jobs(qs, self.request.GET)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["categories"] = Category.objects.all().order_by("name")
+        context.update(_advanced_search_context(self.request))
         return context
 
 
@@ -68,16 +108,13 @@ class JobListView(ListView):
     paginate_by = 5
 
     def get_queryset(self):
-        qs = self.model.objects.unfilled().select_related("company", "category").prefetch_related("tags").order_by("-created_at")
-        category = self.request.GET.get("category")
-        if category:
-            qs = qs.filter(category_id=category)
-        return qs
+        qs = self.model.objects.unfilled().select_related("company", "category").prefetch_related("tags")
+        return filter_jobs(qs, self.request.GET)
 
     def get_context_data(self, **kwargs):
         data = super().get_context_data(**kwargs)
         data["total_jobs"] = self.get_queryset().count()
-        data["categories"] = Category.objects.all().order_by("name")
+        data.update(_advanced_search_context(self.request))
         return data
 
 

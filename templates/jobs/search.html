@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load is_favorited %}
+{% load url_replace %}
 {% block title %}
     Search jobs
 {% endblock %}
@@ -18,37 +19,7 @@
                     <p>Refine your position or location to find a better match.</p>
                 </header>
 
-                <form method="get" action="{% url 'jobs:search' %}" class="jobs-search">
-                    <div class="jobs-search-field">
-                        <label for="position">Position</label>
-                        <input type="text" id="position" name="position"
-                               placeholder="e.g. Frontend engineer"
-                               value="{{ request.GET.position }}"
-                               class="form-control">
-                    </div>
-                    <div class="jobs-search-field">
-                        <label for="location">Location</label>
-                        <input type="text" id="location" name="location"
-                               placeholder="e.g. Dhaka"
-                               value="{{ request.GET.location }}"
-                               class="form-control">
-                    </div>
-                    <div class="jobs-search-field">
-                        <label for="category">Category</label>
-                        <select id="category" name="category" class="form-control">
-                            <option value="">All categories</option>
-                            {% for category in categories %}
-                                <option value="{{ category.id }}"
-                                    {% if request.GET.category == category.id|stringformat:"s" %} selected{% endif %}>
-                                    {{ category.name }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <button type="submit" class="jobs-btn jobs-btn--primary">
-                        <i class="fa fa-search" aria-hidden="true"></i> Search
-                    </button>
-                </form>
+                {% include "jobs/_search_filters.html" %}
 
                 <p class="jobs-count">We found <strong>{{ jobs|length }}</strong> job{{ jobs|length|pluralize }}</p>
 
@@ -77,6 +48,15 @@
                                         <span>{{ job.get_workplace_type_display }}</span>
                                         {% if job.category %}
                                             <span>{{ job.category.name }}</span>
+                                        {% endif %}
+                                        {% if job.salary_min or job.salary_max %}
+                                            <span>{{ job.salary_currency }}
+                                                {% if job.salary_min %}{{ job.salary_min }}{% endif %}
+                                                {% if job.salary_min and job.salary_max %}–{% endif %}
+                                                {% if job.salary_max %}{{ job.salary_max }}{% endif %}
+                                                / {{ job.get_salary_period_display|lower }}</span>
+                                        {% elif job.salary %}
+                                            <span>{{ job.salary_currency }} {{ job.salary }} / {{ job.get_salary_period_display|lower }}</span>
                                         {% endif %}
                                     </p>
                                     {% if job.tags.all %}
@@ -115,13 +95,10 @@
                 {% endif %}
 
                 {% if is_paginated %}
-                    <nav class="jobs-pagination" aria-label="Search results pagination">
+                    <nav class="jobs-pagination" aria-label="Pagination">
                         <ul class="pagination">
                             {% if page_obj.has_previous %}
-                                <li class="page-item">
-                                    <a href="?page={{ page_obj.previous_page_number }}{% if request.GET.position %}&position={{ request.GET.position }}{% endif %}{% if request.GET.location %}&location={{ request.GET.location }}{% endif %}"
-                                       class="page-link">&laquo;</a>
-                                </li>
+                                <li class="page-item"><a href="?{% url_replace 'page' page_obj.previous_page_number %}" class="page-link">&laquo;</a></li>
                             {% else %}
                                 <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
                             {% endif %}
@@ -129,24 +106,11 @@
                                 {% if page_obj.number == i %}
                                     <li class="page-item active"><span class="page-link">{{ i }}</span></li>
                                 {% elif i > page_obj.number|add:'-3' and i < page_obj.number|add:'3' %}
-                                    <li class="page-item">
-                                        <a href="?page={{ i }}{% if request.GET.position %}&position={{ request.GET.position }}{% endif %}{% if request.GET.location %}&location={{ request.GET.location }}{% endif %}"
-                                           class="page-link">{{ i }}</a>
-                                    </li>
-                                {% elif i == 1 or i == page_obj.paginator.num_pages %}
-                                    <li class="page-item">
-                                        <a href="?page={{ i }}{% if request.GET.position %}&position={{ request.GET.position }}{% endif %}{% if request.GET.location %}&location={{ request.GET.location }}{% endif %}"
-                                           class="page-link">{{ i }}</a>
-                                    </li>
-                                {% elif i == page_obj.number|add:'-3' or i == page_obj.number|add:'3' %}
-                                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                                    <li class="page-item"><a href="?{% url_replace 'page' i %}" class="page-link">{{ i }}</a></li>
                                 {% endif %}
                             {% endfor %}
                             {% if page_obj.has_next %}
-                                <li class="page-item">
-                                    <a href="?page={{ page_obj.next_page_number }}{% if request.GET.position %}&position={{ request.GET.position }}{% endif %}{% if request.GET.location %}&location={{ request.GET.location }}{% endif %}"
-                                       class="page-link">&raquo;</a>
-                                </li>
+                                <li class="page-item"><a href="?{% url_replace 'page' page_obj.next_page_number %}" class="page-link">&raquo;</a></li>
                             {% else %}
                                 <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
                             {% endif %}

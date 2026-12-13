@@ -4,6 +4,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 
 from jobsapp.api.serializers import CompanySerializer, JobSerializer
+from jobsapp.filters import JobFilter, open_jobs
 from jobsapp.models import Company, Job
 
 
@@ -17,32 +18,14 @@ class CompanyPagination(PageNumberPagination):
 
 class JobViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = JobSerializer
-    queryset = (
-        Job.objects.unfilled()
-        .select_related("company", "user", "category")
-        .prefetch_related("tags")
-    )
+    queryset = Job.objects.unfilled().select_related("company", "user", "category").prefetch_related("tags")
+    filterset_class = JobFilter
     permission_classes = [AllowAny]
     pagination_class = JobPagination
 
     def get_queryset(self):
-        qs = super().get_queryset()
-        company_id = self.request.query_params.get("company")
-        if company_id:
-            qs = qs.filter(company_id=company_id)
-        category = self.request.query_params.get("category")
-        if category:
-            if category.isdigit():
-                qs = qs.filter(category_id=category)
-            else:
-                qs = qs.filter(category__slug=category)
-        q = self.request.query_params.get("q")
-        if q:
-            qs = qs.filter(title__icontains=q)
-        location = self.request.query_params.get("location")
-        if location:
-            qs = qs.filter(location__icontains=location)
-        return qs
+        # Advanced filters are applied by DjangoFilterBackend via filterset_class.
+        return open_jobs(super().get_queryset())
 
 
 class CompanyViewSet(viewsets.ReadOnlyModelViewSet):
@@ -67,24 +50,9 @@ class CompanyViewSet(viewsets.ReadOnlyModelViewSet):
 
 class SearchApiView(ListAPIView):
     serializer_class = JobSerializer
+    filterset_class = JobFilter
     permission_classes = [AllowAny]
 
     def get_queryset(self):
-        qs = (
-            Job.objects.unfilled()
-            .select_related("company", "user", "category")
-            .prefetch_related("tags")
-        )
-        location = self.request.GET.get("location")
-        position = self.request.GET.get("position")
-        category = self.request.GET.get("category")
-        if location:
-            qs = qs.filter(location__icontains=location)
-        if position:
-            qs = qs.filter(title__icontains=position)
-        if category:
-            if category.isdigit():
-                qs = qs.filter(category_id=category)
-            else:
-                qs = qs.filter(category__slug=category)
-        return qs
+        qs = Job.objects.unfilled().select_related("company", "user", "category").prefetch_related("tags")
+        return open_jobs(qs)

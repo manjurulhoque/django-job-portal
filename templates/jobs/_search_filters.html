@@ -1,0 +1,151 @@
+<form method="get" action="{% url 'jobs:search' %}" class="jobs-search">
+    <div class="jobs-search-field">
+        <label for="position">Position</label>
+        <input type="text" id="position" name="position" placeholder="e.g. Frontend engineer"
+               value="{{ request.GET.position }}" class="form-control">
+    </div>
+    <div class="jobs-search-field">
+        <label for="location">Location</label>
+        <input type="text" id="location" name="location" placeholder="e.g. Dhaka"
+               value="{{ request.GET.location }}" class="form-control">
+    </div>
+    <div class="jobs-search-field">
+        <label for="category">Category</label>
+        <select id="category" name="category" class="form-control">
+            <option value="">All categories</option>
+            {% for category in categories %}
+                <option value="{{ category.id }}"
+                    {% if request.GET.category == category.id|stringformat:"s" %} selected{% endif %}>
+                    {{ category.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="jobs-btn jobs-btn--primary">
+        <i class="fa fa-search" aria-hidden="true"></i> Search
+    </button>
+
+    <details class="jobs-more-filters" {% if active_filter_count %}open{% endif %}>
+        <summary>
+            More filters
+            {% if active_filter_count %}<span class="job-badge job-badge--accent">{{ active_filter_count }} active</span>{% endif %}
+        </summary>
+        <div class="jobs-filter-grid">
+            <fieldset class="jobs-filter-group">
+                <legend>Job type</legend>
+                {% for value, label in job_types %}
+                    <label class="jobs-filter-check">
+                        <input type="checkbox" name="type" value="{{ value }}"
+                               {% if value in selected_types %}checked{% endif %}> {{ label }}
+                    </label>
+                {% endfor %}
+            </fieldset>
+
+            <fieldset class="jobs-filter-group">
+                <legend>Workplace</legend>
+                {% for value, label in workplace_types %}
+                    <label class="jobs-filter-check">
+                        <input type="checkbox" name="workplace_type" value="{{ value }}"
+                               {% if value in selected_workplace_types %}checked{% endif %}> {{ label }}
+                    </label>
+                {% endfor %}
+                <label class="jobs-filter-check">
+                    <input type="checkbox" name="remote" value="1"
+                           {% if request.GET.remote %}checked{% endif %}> Remote only
+                </label>
+            </fieldset>
+
+            <fieldset class="jobs-filter-group">
+                <legend>Experience level</legend>
+                {% for value, label in experience_levels %}
+                    <label class="jobs-filter-check">
+                        <input type="checkbox" name="experience_level" value="{{ value }}"
+                               {% if value in selected_experience_levels %}checked{% endif %}> {{ label }}
+                    </label>
+                {% endfor %}
+            </fieldset>
+
+            <fieldset class="jobs-filter-group">
+                <legend>Salary</legend>
+                <label class="jobs-filter-label" for="salary_min">Minimum salary</label>
+                <input type="number" min="0" step="any" id="salary_min" name="salary_min"
+                       value="{{ request.GET.salary_min }}" class="form-control" placeholder="e.g. 60000">
+                <label class="jobs-filter-label" for="salary_max">Maximum salary</label>
+                <input type="number" min="0" step="any" id="salary_max" name="salary_max"
+                       value="{{ request.GET.salary_max }}" class="form-control" placeholder="e.g. 120000">
+                <label class="jobs-filter-label" for="salary_currency">Currency</label>
+                <select id="salary_currency" name="salary_currency" class="form-control">
+                    <option value="">Any currency</option>
+                    {% for currency in salary_currencies %}
+                        <option value="{{ currency }}" {% if request.GET.salary_currency == currency %}selected{% endif %}>{{ currency }}</option>
+                    {% endfor %}
+                </select>
+                <label class="jobs-filter-label" for="salary_period">Per</label>
+                <select id="salary_period" name="salary_period" class="form-control">
+                    <option value="">Any period</option>
+                    {% for value, label in salary_periods %}
+                        <option value="{{ value }}" {% if request.GET.salary_period == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </fieldset>
+
+            <fieldset class="jobs-filter-group">
+                <legend>Date posted</legend>
+                <label class="jobs-filter-check">
+                    <input type="radio" name="posted_within" value="" {% if not request.GET.posted_within %}checked{% endif %}> Any time
+                </label>
+                {% for days, label in posted_options %}
+                    <label class="jobs-filter-check">
+                        <input type="radio" name="posted_within" value="{{ days }}"
+                               {% if request.GET.posted_within == days|stringformat:"s" %}checked{% endif %}> {{ label }}
+                    </label>
+                {% endfor %}
+            </fieldset>
+
+            <fieldset class="jobs-filter-group">
+                <legend>Application deadline</legend>
+                <label class="jobs-filter-check">
+                    <input type="radio" name="closing_within" value="" {% if not request.GET.closing_within %}checked{% endif %}> Any deadline
+                </label>
+                {% for days, label in closing_options %}
+                    <label class="jobs-filter-check">
+                        <input type="radio" name="closing_within" value="{{ days }}"
+                               {% if request.GET.closing_within == days|stringformat:"s" %}checked{% endif %}> Closing within {{ label }}
+                    </label>
+                {% endfor %}
+            </fieldset>
+
+            {% if available_tags %}
+                <fieldset class="jobs-filter-group">
+                    <legend>Skills</legend>
+                    {% for tag in available_tags %}
+                        <label class="jobs-filter-check">
+                            <input type="checkbox" name="tags" value="{{ tag.id }}"
+                                   {% if tag.id|stringformat:"s" in selected_tags %}checked{% endif %}> {{ tag.name }}
+                        </label>
+                    {% endfor %}
+                </fieldset>
+            {% endif %}
+
+            <fieldset class="jobs-filter-group">
+                <legend>Sort by</legend>
+                <label class="jobs-filter-check">
+                    <input type="radio" name="ordering" value="" {% if not request.GET.ordering %}checked{% endif %}> Newest first
+                </label>
+                {% for value, label in ordering_options %}
+                    <label class="jobs-filter-check">
+                        <input type="radio" name="ordering" value="{{ value }}"
+                               {% if request.GET.ordering == value %}checked{% endif %}> {{ label }}
+                    </label>
+                {% endfor %}
+                <label class="jobs-filter-check jobs-filter-check--spaced">
+                    <input type="checkbox" name="featured" value="1" {% if request.GET.featured %}checked{% endif %}>
+                    Featured jobs only
+                </label>
+            </fieldset>
+        </div>
+        <div class="jobs-filter-actions">
+            <a class="jobs-btn jobs-btn--secondary" href="{% url 'jobs:search' %}">Clear all filters</a>
+        </div>
+    </details>
+</form>
