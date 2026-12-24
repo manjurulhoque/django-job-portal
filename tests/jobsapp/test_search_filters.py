@@ -6,9 +6,12 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from jobsapp.forms import CreateJobForm
 from jobsapp.models import Job, JobStatus
-from tests.factories.job_factory import JobFactory
+from tests.factories.category_factory import CategoryFactory
+from tests.factories.job_factory import CompanyFactory, JobFactory
 from tests.factories.tag_factory import TagFactory
+from tests.factories.user_factory import UserFactory
 
 
 class AdvancedSearchFilterTests(TestCase):
@@ -197,6 +200,50 @@ class DeadlineDayTests(TestCase):
     def test_job_is_listed_on_its_deadline_day(self):
         # the create form saves the chosen date as midnight
         job = JobFactory(application_deadline=self.today)
+
+        response = self.client.get(reverse("jobs:jobs"))
+
+        self.assertEqual(list(response.context["jobs"]), [job])
+
+    def test_api_lists_and_shows_job_on_its_deadline_day(self):
+        job = JobFactory(application_deadline=self.today)
+
+        for url_name in ("jobs-api:job-list", "jobs-api:search"):
+            results = self.client.get(reverse(url_name)).json()
+            results = results["results"] if isinstance(results, dict) else results
+            self.assertEqual([item["id"] for item in results], [job.id], url_name)
+        self.assertEqual(self.client.get(reverse("jobs-api:job-detail", args=(job.id,))).status_code, 200)
+
+    def test_job_is_not_listed_after_its_deadline_day(self):
+        JobFactory(application_deadline=self.today - timedelta(seconds=1))
+
+        response = self.client.get(reverse("jobs:jobs"))
+
+        self.assertEqual(list(response.context["jobs"]), [])
+
+    def test_job_posted_with_todays_date_is_listed(self):
+        user = UserFactory(role="employer")
+        form = CreateJobForm(
+            data={
+                "title": "Developer",
+                "description": "Python developer",
+                "location": "Dhaka",
+                "type": "1",
+                "vacancy": 1,
+                "workplace_type": "on_site",
+                "experience_level": "entry",
+                "status": "published",
+                "salary_currency": "BDT",
+                "salary_period": "month",
+                "category": CategoryFactory().id,
+                "company": CompanyFactory(user=user).id,
+                "tags": [TagFactory().id],
+                "application_deadline": timezone.localdate().isoformat(),
+            }
+        )
+        form.instance.user = user
+        self.assertTrue(form.is_valid(), form.errors)
+        job = form.save()
 
         response = self.client.get(reverse("jobs:jobs"))
 
