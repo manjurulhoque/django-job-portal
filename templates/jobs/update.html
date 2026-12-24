@@ -73,7 +73,7 @@
                                         multiple="multiple" data-placeholder="Select skills">
                                     {% for tag in tags %}
                                         {% tag_exists tag.id form.tags.value as tag_already_exists %}
-                                        <option value="{{ tag.id }}" {% if tag in job.tags.all or tag_already_exists %} selected {% endif %}>{{ tag.name }}</option>
+                                        <option value="{{ tag.id }}" {% if form.is_bound %}{% if tag_already_exists %} selected {% endif %}{% elif tag in job.tags.all %} selected {% endif %}>{{ tag.name }}</option>
                                     {% endfor %}
                                 </select>
                             </div>

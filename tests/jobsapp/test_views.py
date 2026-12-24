@@ -36,16 +36,25 @@ class TestJobDetailsView(TestCase):
 
 
 class TestJobUpdateView(TestCase):
-    def test_unchecked_tag_is_removed(self):
-        job = JobFactory(company__user__role="employer")
-        kept, removed = TagFactory(name="Python"), TagFactory(name="PHP")
-        job.tags.set([kept, removed])
-        self.client.force_login(job.user)
+    def setUp(self):
+        self.job = JobFactory(company__user__role="employer")
+        self.kept, self.removed = TagFactory(name="Python"), TagFactory(name="PHP")
+        self.job.tags.set([self.kept, self.removed])
+        self.client.force_login(self.job.user)
+        self.url = reverse("jobs:employer-jobs-edit", args=(self.job.id,))
 
-        data = {k: v for k, v in model_to_dict(job).items() if v not in (None, "")}
-        data["application_deadline"] = job.application_deadline.date()
-        data["tags"] = [kept.id]
-        response = self.client.post(reverse("jobs:employer-jobs-edit", args=(job.id,)), data)
+        self.data = {k: v for k, v in model_to_dict(self.job).items() if v not in (None, "")}
+        self.data["application_deadline"] = self.job.application_deadline.date()
+        self.data["tags"] = [self.kept.id]
+
+    def test_unchecked_tag_is_removed(self):
+        response = self.client.post(self.url, self.data)
 
         self.assertRedirects(response, reverse("jobs:employer-dashboard"))
-        self.assertEqual(list(job.tags.all()), [kept])
+        self.assertEqual(list(self.job.tags.all()), [self.kept])
+
+    def test_unchecked_tag_stays_unchecked_after_form_error(self):
+        response = self.client.post(self.url, {**self.data, "title": ""})
+
+        self.assertContains(response, f'<option value="{self.kept.id}" selected>Python</option>', html=True)
+        self.assertContains(response, f'<option value="{self.removed.id}">PHP</option>', html=True)
