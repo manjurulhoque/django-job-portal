@@ -79,14 +79,6 @@ class CreateJobForm(forms.ModelForm):
             raise forms.ValidationError("You can't add more than 6 tags")
         return tags
 
-    def save(self, commit=True):
-        job = super(CreateJobForm, self).save(commit=False)
-        if commit:
-            job.save()
-            for tag in self.cleaned_data["tags"]:
-                job.tags.add(tag)
-        return job
-
 
 class ApplyJobForm(forms.ModelForm):
     class Meta:
