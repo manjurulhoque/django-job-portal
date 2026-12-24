@@ -56,6 +56,17 @@ class TestCreateJobForm(TestCase):
         self.assertEqual(job.category_id, self.category.id)
         self.assertEqual(job.company_id, self.company.id)
 
+    def test_save_removes_unselected_tags(self):
+        removed = Tag.objects.create(name="PHP")
+        form = CreateJobForm(data={**self.valid_job, "tags": self.valid_job["tags"] + [removed.id]})
+        form.instance.user = self.user
+        job = form.save()
+
+        form = CreateJobForm(data=self.valid_job, instance=job)
+        form.save()
+
+        self.assertEqual([tag.id for tag in job.tags.all()], self.valid_job["tags"])
+
     def test_field_required(self):
         form = CreateJobForm(data={})
         form.is_valid()
