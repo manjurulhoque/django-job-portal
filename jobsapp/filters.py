@@ -72,7 +72,8 @@ FILTER_PARAMETERS = (
 
 def open_jobs(qs):
     """Restrict a queryset to publicly visible (published, unexpired) jobs."""
-    return qs.filter(status=JobStatus.PUBLISHED, application_deadline__gte=timezone.now())
+    # the deadline is a day (the form and pages show only the date), so it stays open until that day ends
+    return qs.filter(status=JobStatus.PUBLISHED, application_deadline__date__gte=timezone.localdate())
 
 
 def count_active_filters(params):

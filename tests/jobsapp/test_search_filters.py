@@ -188,3 +188,16 @@ class AdvancedSearchApiFilterTests(APITestCase):
         results = response.json()["results"]
         # The 150k senior role ranks first.
         self.assertEqual(results[0]["id"], self.senior.id)
+
+
+class DeadlineDayTests(TestCase):
+    def setUp(self):
+        self.today = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+
+    def test_job_is_listed_on_its_deadline_day(self):
+        # the create form saves the chosen date as midnight
+        job = JobFactory(application_deadline=self.today)
+
+        response = self.client.get(reverse("jobs:jobs"))
+
+        self.assertEqual(list(response.context["jobs"]), [job])
